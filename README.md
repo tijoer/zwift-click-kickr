@@ -1,123 +1,135 @@
 # zwift-click-kickr
 
-Die Zielleistung eines Wahoo KICKR CORE 2 mit dem Zwift Click v2 verstellen, direkt vom Linux-PC aus und ohne Zwift.
-Die Fahrt zeichnet währenddessen eine Garmin-Uhr auf.
+Adjust the target power of a Wahoo KICKR CORE 2 with a Zwift Click v2, straight from a Linux PC and without Zwift.
+A Garmin watch records the ride in the meantime.
 
-![Anzeige im Terminal: oben der Verbindungsstatus, darunter Ist- und Zielleistung in großen Ziffern, die Tastenbelegung beider Click-Hälften und das Leistungsdiagramm](docs/anzeige.svg)
+![Terminal display: connection status at the top, actual and target power in large digits, the button layout of both Click halves and the power chart](docs/display.svg)
 
-*Beispielansicht mit simulierten Werten. Das Diagramm zeigt Ist- und Zielleistung über die gesamte Fahrt.*
+*Example with simulated values. The chart shows actual and target power over the whole ride. The on-screen text is
+currently German only: "Ist" is actual power, "Ziel" is target power, "mehr" is more, "weniger" is less and "frei"
+means unassigned.*
 
-## Voraussetzungen
+> [!NOTE]
+> **This project is vibe coded.** The code and documentation were written by an AI (Claude Code) following my
+> instructions, and I have not reviewed the code line by line. It controls real training hardware, so use it at your
+> own risk. See [Status](#status) for what has been tested on real devices.
 
-- Linux mit Bluetooth (BlueZ)
-- [uv](https://docs.astral.sh/uv/), das Python und die Bibliothek `bleak` beim ersten Start selbst besorgt
-- Wahoo KICKR CORE 2 und Zwift Click v2; die rechte Hälfte genügt
-- Zum Aufzeichnen eine Garmin-Uhr, hier eine Forerunner 970, die mit dem Kickr gekoppelt ist
+## Requirements
 
-## Losfahren
+- Linux with Bluetooth (BlueZ)
+- [uv](https://docs.astral.sh/uv/), which fetches Python and the `bleak` library on first start
+- Wahoo KICKR CORE 2 and Zwift Click v2; the right half is enough
+- For recording, a Garmin watch paired with the KICKR (a Forerunner 970 in my case)
 
-### 1. Fahrt auf der Uhr vorbereiten
+## Getting started
 
-1. Zwift und die Wahoo-App schließen, damit sie den Trainer nicht belegen.
-2. Kurz antreten, damit der Kickr aufwacht.
-3. Auf der Uhr die Aktivität **Rad Indoor** öffnen und warten, bis der Trainer verbunden ist.
-4. Das Menü der Aktivität öffnen und unter **Smart-Trainer-Optionen → Leistung einstellen** einmal
-   eine Leistung festlegen, zum Beispiel 120 W.
-5. Die Aufzeichnung starten.
+### 1. Prepare the ride on the watch
 
-Der Wert auf der Uhr ist nur der Anfangswert. **Danach die Leistung nicht mehr an der Uhr ändern** und dort auch
-kein Workout starten, sonst überschreiben sich Uhr und Skript gegenseitig.
+1. Close Zwift and the Wahoo app so they don't occupy the trainer.
+2. Pedal briefly to wake up the KICKR.
+3. Open the **Bike Indoor** activity on the watch and wait until the trainer is connected.
+4. Open the activity menu and set a power once under **Smart Trainer Options → Set Power**, for example 120 W.
+   Menu names may differ slightly depending on the watch and its software version.
+5. Start recording.
 
-### 2. Skript starten
+The value on the watch is only the starting point. **Don't change the power on the watch after that**, and don't start
+a workout there, or the watch and the script will overwrite each other.
 
-Am Click eine Taste drücken, damit er aufwacht, und dann:
+### 2. Start the script
+
+Press a button on the Click to wake it up, then run:
 
 ```sh
 ./click_kickr.py
 ```
 
-Warten, bis oben **Kickr** und **Click rechts** grün sind. Das dauert meist 20 bis 40 Sekunden. Ab dann gilt die
-Zielleistung des Skripts, standardmäßig 120 W.
+Wait until **Kickr** and **Click rechts** (right half) turn green. This usually takes 20 to 40 seconds. From then on
+the script's target power applies, 120 W by default.
 
-### 3. Mit dem Click steuern
+### 3. Control the power with the Click
 
-| Hälfte | 5 W mehr | 5 W weniger |
+| Half | 5 W more | 5 W less |
 |---|---|---|
-| Rechts | **+** oder **Y** | **B** |
-| Links | **▲** | **−** |
+| Right | **+** or **Y** | **B** |
+| Left | **▲** | **−** |
 
-Jeder Druck zählt einmal, auch wenn die Taste gehalten wird. Der Kickr regelt den Widerstand so, dass die
-Zielleistung unabhängig von der Trittfrequenz gehalten wird (ERG-Modus).
+Each press counts once, even if you hold the button. The KICKR adjusts its resistance to hold the target power
+regardless of your cadence (ERG mode).
 
-### 4. Beenden
+### 4. Finish
 
-Die Aufzeichnung auf der Uhr beenden und speichern, dann das Skript mit **Strg+C** schließen. Es gibt den Trainer
-frei und zeigt Dauer und Durchschnittsleistung an.
+Stop and save the recording on the watch, then quit the script with **Ctrl+C**. It releases the trainer and prints the
+duration and average power.
 
-## Hinweis zur linken Hälfte
+## If the left half is missing
 
-Findet das Skript die linke Hälfte nicht, erklärt ein Hinweis oben im Fenster, warum die rechte ohne sie einschläft.
-Er lässt sich mit **Enter** oder **A** am Click ausblenden und erscheint erst beim nächsten Programmstart wieder.
-Laut [MaximumTrainer](https://github.com/MaximumTrainer/MaximumTrainer_Redux/pull/307) bleibt die rechte Hälfte wach,
-wenn beide verbunden sind. Hier ist das mangels funktionierender linker Hälfte nicht getestet.
+If the script can't find the left half, a message at the top of the window explains why the right half falls asleep
+without it. Dismiss it with **Enter**, **Space** or **A** on the Click. It stays hidden until the next start.
 
-Verbindungen und Abbrüche stehen in `~/.local/state/click-kickr.log`.
+On its own, the right half goes to sleep 67 seconds after the last button press. Press a button to wake it, wait until
+it is connected, then press again to change the power. The KICKR holds the last target in the meantime. According to
+[MaximumTrainer](https://github.com/MaximumTrainer/MaximumTrainer_Redux/pull/307), the right half stays awake when both
+halves are connected. I could not test this because my left half does not work.
 
-## Optionen
+## Options
 
-| Option | Bedeutung | Standard |
+| Option | Meaning | Default |
 |---|---|---|
-| `--start` | Zielleistung beim Start in W | 120 |
-| `--step` | Watt pro Tastendruck | 5 |
-| `--min` | Untergrenze in W | 50 |
-| `--max` | Obergrenze in W | 400 |
-| `--debug` | Rohdaten des Click statt der großen Anzeige | aus |
+| `--start` | Target power at start, in W | 120 |
+| `--step` | Watts per button press | 5 |
+| `--min` | Lower limit in W | 50 |
+| `--max` | Upper limit in W | 400 |
+| `--debug` | Show raw Click data instead of the large display | off |
 
-Beispiel: `./click_kickr.py --start 150 --max 300`
+Example: `./click_kickr.py --start 150 --max 300`
 
-## Wenn etwas hakt
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| Click wird nicht gefunden | Ein paarmal eine Taste drücken. Hilft das nicht, kurz die Batterie herausnehmen. |
-| Click trennt sich nach etwa 1 Minute | Fehlt die linke Hälfte, schläft die rechte 67 Sekunden nach dem letzten Tastendruck ein. Eine Taste drücken, auf „verbunden“ warten, erneut drücken. |
-| Kickr wird nicht gefunden | Antreten. Prüfen, ob Zwift, die Wahoo-App oder ein zweites Skript ihn belegt. |
-| Verbinden dauert lange | Bluetooth-Kopfhörer probeweise ausschalten, sie teilen sich den Adapter. |
-| Leistung springt | Prüfen, ob die Uhr ein Workout oder eine eigene Zielleistung sendet. |
-| Click ist nicht zu sehen | Fenster vergrößern. Die Darstellung braucht mindestens 80 × 23 Zeichen. |
+| Click is not found | Press a button a few times. If that doesn't help, take the battery out briefly. |
+| Click disconnects after about a minute | See [If the left half is missing](#if-the-left-half-is-missing). |
+| KICKR is not found | Start pedaling. Check whether Zwift, the Wahoo app or a second instance of the script is using it. |
+| Connecting takes a long time | Try switching off Bluetooth headphones, which share the same adapter. |
+| Power jumps around | Check whether the watch is sending a workout or its own target power. |
+| The Click is not displayed | Enlarge the window. The drawing needs at least 80 × 23 characters. |
 
-## Stand
+Connections and dropouts are logged in `~/.local/state/click-kickr.log`.
 
-- Mit echten Geräten erprobt: Kickr und die rechte Hälfte mit **+** und **B**.
-- Nur simuliert getestet: **linke Hälfte** und die Belegung von **Y**. BikeControl berichtet, dass die linke Hälfte
-  nach etwa einer Minute abbricht, wenn sie nicht regelmäßig über Zwift freigeschaltet wird. Das Skript umgeht das nicht.
-- Der Click lief mit Firmware 1.0.1. Neuere Versionen könnten das Protokoll ändern.
+## Status
 
-## So funktioniert es
+- **Tested on real devices:** the KICKR, and the right half with **+** and **B**.
+- **Only tested in simulation:** the left half, the **Y** button, the message about the missing left half and the
+  periodic keepalive for the KICKR.
+- **Known limitation:** BikeControl reports that the left half drops out after about a minute unless it is regularly
+  unlocked through Zwift. This script does not work around that.
+- The Click was running firmware 1.0.1. Newer versions may change the protocol.
 
-Click und Kickr reden nicht miteinander, das Skript übersetzt zwischen beiden.
+## How it works
 
-**Click → PC:** Bluetooth Low Energy mit Zwifts eigenem, nicht veröffentlichtem Format. Der Click ist an der
-Herstellernummer `0x094A` und dem Typ `0x0A` (rechts) oder `0x0B` (links) zu erkennen. Der PC sendet `RideOn` und
-`02 03`, danach meldet der Click seine Tasten:
+The Click and the KICKR don't talk to each other. The script translates between them.
+
+**Click → PC:** Bluetooth Low Energy with Zwift's own unpublished format. The Click is identified by manufacturer ID
+`0x094A` and type `0x0A` (right) or `0x0B` (left). The PC sends `RideOn` followed by `02 03`, after which the Click
+reports its buttons:
 
 ```
 23 08 ff df ff ff 0f
-│  │  └─ Tastenzustand als Varint, ein Bit pro Taste (0 = gedrückt), hier: +
-│  └──── Protobuf-Feld 1
-└─────── Nachrichtentyp „Tasten“
+|  |  +- button state as a varint, one bit per button (0 = pressed), here: +
+|  +---- protobuf field 1
++------- message type "buttons"
 ```
 
-**PC → Kickr:** der offene Bluetooth-Standard FTMS. Das Skript fordert die Steuerung an (`00`), startet (`07`) und
-sendet die Zielleistung (`05` und die Wattzahl als 16-Bit-Zahl). Beim Beenden setzt es die Steuerung zurück (`01`).
+**PC → KICKR:** the open Bluetooth standard FTMS. The script requests control (`00`), starts (`07`) and sends the
+target power (`05` followed by the watts as a 16-bit number). On exit it resets control (`01`).
 
-## Lizenz und Quellen
+## License and credits
 
-Dieses Projekt steht unter der [MIT-Lizenz](LICENSE). Die Nutzung erfolgt auf eigene Gefahr.
+This project is released under the [MIT License](LICENSE).
 
-Es verwendet [bleak](https://github.com/hbldh/bleak) und darüber
-[dbus-fast](https://github.com/Bluetooth-Devices/dbus-fast), beide MIT. Das Wissen über das Click-Protokoll stammt vor
-allem aus [BikeControl](https://github.com/OpenBikeControl/bikecontrol). Lizenztexte und alle Quellen stehen in
-[THIRD_PARTY.md](THIRD_PARTY.md).
+It uses [bleak](https://github.com/hbldh/bleak) and, through it,
+[dbus-fast](https://github.com/Bluetooth-Devices/dbus-fast), both MIT licensed. Most of the knowledge about the Click
+protocol comes from [BikeControl](https://github.com/OpenBikeControl/bikecontrol). License texts and all sources are
+listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Dieses Projekt gehört nicht zu Zwift, Wahoo oder Garmin.
+This project is not affiliated with Zwift, Wahoo or Garmin.

@@ -1,14 +1,14 @@
-# Software und Quellen Dritter
+# Third-party software and sources
 
-## Bibliotheken
+## Libraries
 
-Dieses Repository enthält keinen Code dieser Bibliotheken. `uv` lädt sie beim ersten Start von PyPI.
-Wer sie zusammen mit dem Skript weitergibt, muss die folgenden Lizenztexte beilegen.
+This repository contains no code from these libraries. `uv` downloads them from PyPI on first start.
+Anyone who redistributes them together with the script must include the license texts below.
 
-| Bibliothek | Zweck | Lizenz | Geprüfte Version |
+| Library | Purpose | License | Version checked |
 |---|---|---|---|
 | [bleak](https://github.com/hbldh/bleak) | Bluetooth Low Energy | MIT | 3.1.0 |
-| [dbus-fast](https://github.com/Bluetooth-Devices/dbus-fast) | von bleak unter Linux benötigt | MIT | 5.2.0 |
+| [dbus-fast](https://github.com/Bluetooth-Devices/dbus-fast) | required by bleak on Linux | MIT | 5.2.0 |
 
 ### bleak
 
@@ -51,19 +51,19 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Wissen über das Click-Protokoll
+## Knowledge about the Click protocol
 
-Zwift hat das Protokoll nicht veröffentlicht. Diese Projekte haben es untersucht und waren die Informationsquelle.
-Aus ihnen wurden Fakten übernommen, etwa Kennungen, Nachrichtentypen, Tastenbits und die Anordnung der Tasten,
-aber kein Programmcode. Ihre Lizenzen gelten für dieses Skript daher nicht.
+Zwift has not published the protocol. The projects below have investigated it and served as sources of information.
+Facts such as identifiers, message types, button bits and the button layout were taken from them, but no program code.
+Their licenses are therefore not considered to apply to this script.
 
-| Projekt | Übernommenes Wissen | Lizenz des Projekts |
+| Project | Knowledge used | License of the project |
 |---|---|---|
-| [BikeControl](https://github.com/OpenBikeControl/bikecontrol) | Kennungen, Handshake, Tastenbits, Tastenanordnung | Non-Commercial License, frühere Versionen GPL-3.0 |
-| [qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift) | Einschlafverhalten der rechten Hälfte | GPL-3.0 |
-| [MaximumTrainer Redux](https://github.com/MaximumTrainer/MaximumTrainer_Redux) | Die linke Hälfte hält die rechte wach | GPL-3.0 |
+| [BikeControl](https://github.com/OpenBikeControl/bikecontrol) | identifiers, handshake, button bits, button layout | Non-Commercial License, earlier versions GPL-3.0 |
+| [qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift) | sleep behavior of the right half | GPL-3.0 |
+| [MaximumTrainer Redux](https://github.com/MaximumTrainer/MaximumTrainer_Redux) | the left half keeps the right one awake | GPL-3.0 |
 
-## Marken
+## Trademarks
 
-Zwift, Wahoo, KICKR, Garmin und Forerunner sind Marken ihrer jeweiligen Inhaber. Sie werden hier nur genannt, um die
-Kompatibilität zu beschreiben. Dieses Projekt ist mit keinem der Unternehmen verbunden.
+Zwift, Wahoo, KICKR, Garmin and Forerunner are trademarks of their respective owners. They are mentioned here only to
+describe compatibility. This project is not affiliated with any of these companies.
