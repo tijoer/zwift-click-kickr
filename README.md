@@ -74,6 +74,15 @@ Zielleistung unabhängig von der Trittfrequenz gehalten wird (ERG-Modus).
 Die Aufzeichnung auf der Uhr beenden und speichern, dann das Skript mit **Strg+C** schließen. Es gibt den Trainer
 frei und zeigt Dauer und Durchschnittsleistung an.
 
+## Hinweis zur linken Hälfte
+
+Findet das Skript die linke Hälfte nicht, erklärt ein Hinweis oben im Fenster, warum die rechte ohne sie einschläft.
+Er lässt sich mit **Enter** oder **A** am Click ausblenden und erscheint erst beim nächsten Programmstart wieder.
+Laut [MaximumTrainer](https://github.com/MaximumTrainer/MaximumTrainer_Redux/pull/307) bleibt die rechte Hälfte wach,
+wenn beide verbunden sind. Hier ist das mangels funktionierender linker Hälfte nicht getestet.
+
+Verbindungen und Abbrüche stehen in `~/.local/state/click-kickr.log`.
+
 ## Optionen
 
 | Option | Bedeutung | Standard |
@@ -91,6 +100,7 @@ Beispiel: `./click_kickr.py --start 150 --max 300`
 | Problem | Lösung |
 |---|---|
 | Click wird nicht gefunden | Ein paarmal eine Taste drücken. Hilft das nicht, kurz die Batterie herausnehmen. |
+| Click trennt sich nach etwa 1 Minute | Fehlt die linke Hälfte, schläft die rechte 67 Sekunden nach dem letzten Tastendruck ein. Eine Taste drücken, auf „verbunden“ warten, erneut drücken. |
 | Kickr wird nicht gefunden | Antreten. Prüfen, ob Zwift, die Wahoo-App oder ein zweites Skript ihn belegt. |
 | Verbinden dauert lange | Bluetooth-Kopfhörer probeweise ausschalten, sie teilen sich den Adapter. |
 | Leistung springt | Prüfen, ob die Uhr ein Workout oder eine eigene Zielleistung sendet. |

@@ -15,7 +15,11 @@ import shutil
 import signal
 import struct
 import sys
+import termios
+import textwrap
 import time
+import tty
+from pathlib import Path
 
 from bleak import BleakClient, BleakScanner
 
@@ -31,13 +35,20 @@ BTN_B = 0x0020
 BTN_MINUS = 0x0100
 BTN_UP = 0x0002
 BTN_Y = 0x0040
+BTN_A = 0x0010
 MORE, LESS = BTN_PLUS | BTN_Y | BTN_UP, BTN_B | BTN_MINUS
 PUCK_W, PUCK_H, PUCK_GAP = 21, 11, 10
 # (Bit, Zeichen, Spalte, Zeile, Seite der Beschriftung)
 LEFT_BUTTONS = ((BTN_UP, "▲", 10, 2, "l"), (0x0001, "◀", 6, 4, "l"), (0x0004, "▶", 14, 4, "r"),
                 (0x0008, "▼", 10, 6, "l"), (BTN_MINUS, "−", 10, 8, "l"))
-RIGHT_BUTTONS = ((BTN_Y, "Y", 10, 2, "r"), (0x0080, "Z", 6, 4, "l"), (0x0010, "A", 14, 4, "r"),
+RIGHT_BUTTONS = ((BTN_Y, "Y", 10, 2, "r"), (0x0080, "Z", 6, 4, "l"), (BTN_A, "A", 14, 4, "r"),
                  (BTN_B, "B", 10, 6, "r"), (BTN_PLUS, "+", 10, 8, "r"))
+KEEPALIVE = 15  # Sekunden zwischen zwei Lebenszeichen an Kickr und linke Click-Hälfte
+# Die rechte Hälfte schläft allein 67 s nach dem letzten Tastendruck ein, auch wenn man ihr Lebenszeichen sendet.
+LEFT_HINT = ("Linke Click-Hälfte fehlt. Ohne sie schläft die rechte etwa 1 Minute nach dem letzten Tastendruck ein. "
+             "Dann zum Aufwecken eine Taste drücken, auf „verbunden“ warten und erneut drücken. "
+             "[Ausblenden: Enter oder A am Click]")
+LOGFILE = Path.home() / ".local/state/click-kickr.log"
 LEFT_RETRY = 60  # Sekunden; seltener suchen, weil die Suche den Funk der anderen stört
 
 FTMS_SERVICE = "00001826-0000-1000-8000-00805f9b34fb"
@@ -164,8 +175,9 @@ def pressed_buttons(data):
 
 
 class App:
-    def __init__(self, args, screen=False):
+    def __init__(self, args, screen=False, logfile=None):
         self.args = args
+        self.logfile = logfile
         self.screen = screen
         self.target = args.start
         self.changed = asyncio.Event()
@@ -176,12 +188,15 @@ class App:
         self.kickr_ok = self.click_ok = self.left_ok = False
         self.power = None
         self.samples = []
+        self.left_missing = self.hint_dismissed = False
         self.lit = {}  # Tasten-Bit -> leuchtet bis
         self.messages = []
 
     def log(self, text):
         line = f"{time.strftime('%H:%M:%S')}  {text}"
         self.messages = (self.messages + [line])[-3:]
+        if self.logfile:
+            print(time.strftime("%Y-%m-%d"), line, file=self.logfile, flush=True)
         if self.screen:
             self.show()
         else:
@@ -190,16 +205,20 @@ class App:
     def render(self, cols, rows):
         states = (("Kickr", self.kickr_ok), ("Click rechts", self.click_ok), ("Click links", self.left_ok))
         out = [" " + "   ".join(f"{GREEN}● {n}: verbunden{RESET}" if ok else f"{RED}○ {n}: sucht{RESET}"
-                                for n, ok in states), ""]
+                                for n, ok in states)]
+        if self.hint_visible():
+            out += [f"{YELLOW} {line}{RESET}" for line in textwrap.wrap(LEFT_HINT, max(20, cols - 2))]
+        out.append("")
+        free = rows - len(out) + 2  # Zeilen ohne den Hinweis
         step, width = self.args.step, pads_width(self.args.step)
         now, held = time.monotonic(), functools.reduce(int.__or__, self.held.values(), 0)
         lit = held | sum(bit for bit, until in self.lit.items() if until > now and not bit & held)
-        pad = pads(step, self.left_ok, self.click_ok, lit) if cols >= width and rows >= 23 else []
+        pad = pads(step, self.left_ok, self.click_ok, lit) if cols >= width and free >= 21 else []
         # Click neben die Zahlen, wenn diese dabei groß bleiben oder darunter kein Platz ist
-        beside = min((cols - width - 4) // 47, (rows - 12) // 10, 4) if pad else 0
-        if beside < 2 and rows >= 30:
+        beside = min((cols - width - 4) // 47, (free - 12) // 10, 4) if pad else 0
+        if beside < 2 and free >= 30:
             beside = 0
-        scale = max(1, beside or min((cols - 2) // 47, (rows - (24 if pad else 10)) // 10, 4))
+        scale = max(1, beside or min((cols - 2) // 47, (free - (24 if pad else 10)) // 10, 4))
         half = 24 * scale
         actual = "--" if self.power is None else str(max(0, self.power))
         numbers = [f" {BOLD}{CYAN}{'IST (Watt)':<{half}}{YELLOW}{'ZIEL (Watt)':<{half}}{RESET}"]
@@ -225,6 +244,18 @@ class App:
         out += [f"{DIM} {m[:cols - 2]}{RESET}" for m in messages]
         return out[:rows]
 
+    def hint_visible(self):
+        return self.left_missing and not self.left_ok and not self.hint_dismissed
+
+    def dismiss_hint(self):
+        if self.hint_visible():
+            self.hint_dismissed = True
+            self.show()
+
+    def on_key(self):
+        if set(sys.stdin.buffer.raw.read(64) or b"") & set(b"\r\n "):
+            self.dismiss_hint()
+
     def show(self):
         if self.screen:
             lines = self.render(*shutil.get_terminal_size())
@@ -247,6 +278,8 @@ class App:
             return
         new = now & ~self.held.get(side, 0)
         self.held[side] = now
+        if new & BTN_A:
+            self.dismiss_hint()
         step = self.args.step * (bool(new & MORE) - bool(new & LESS))
         if step:
             self.target = min(self.args.max, max(self.args.min, self.target + step))
@@ -265,7 +298,11 @@ class App:
         await client.write_gatt_char(CLICK_WRITE, CLICK_HELLO, response=False)
         setattr(self, "click_ok" if side == "rechts" else "left_ok", True)
         self.log(f"Click {side} verbunden")
-        await gone.wait()
+        while not gone.is_set():
+            try:
+                await asyncio.wait_for(gone.wait(), KEEPALIVE if side == "links" else None)
+            except TimeoutError:
+                await client.write_gatt_char(CLICK_WRITE, CLICK_HELLO, response=False)
 
     async def left_session(self, client, gone):
         await self.click_session(client, gone, "links")
@@ -301,7 +338,8 @@ class App:
         try:
             while not gone.is_set():
                 wait = asyncio.create_task(self.changed.wait())
-                await asyncio.wait({wait, gone_task}, return_when=asyncio.FIRST_COMPLETED)
+                # Ohne Änderung wird das Ziel als Lebenszeichen wiederholt; bleibt die Antwort aus, folgt ein Neuaufbau
+                await asyncio.wait({wait, gone_task}, timeout=KEEPALIVE, return_when=asyncio.FIRST_COMPLETED)
                 wait.cancel()
                 if gone.is_set():
                     break
@@ -346,15 +384,22 @@ class App:
                         if client.is_connected:
                             gone.clear()  # Abbrüche während des Verbindens zählen nicht
                 self.mark_tried(flag)
+                if flag == "left_ok" and not client:
+                    self.left_missing = True
                 if not client:
                     if not announced:
                         self.log(f"{name} nicht gefunden, suche weiter (zum Aufwecken Taste drücken bzw. treten)")
                         announced = True
                 else:
+                    since = time.monotonic()
                     try:
                         await session(client, gone)
                     finally:
                         setattr(self, flag, False)
+                        m, sec = divmod(int(time.monotonic() - since), 60)
+                        if flag == "left_ok":
+                            self.left_missing = True
+                        self.log(f"{name}: Verbindung beendet nach {m}:{sec:02} min")
                         await client.disconnect()
                     self.log(f"{name} getrennt, verbinde neu")
                     announced = False
@@ -389,10 +434,16 @@ async def main():
     args = p.parse_args()
     if not 0 <= args.min <= args.start <= args.max <= 2000 or args.step < 1:
         p.error("Es muss gelten: 0 <= min <= start <= max <= 2000 und step >= 1")
-    app = App(args, screen=sys.stdout.isatty() and not args.debug)
+    LOGFILE.parent.mkdir(parents=True, exist_ok=True)
+    app = App(args, screen=sys.stdout.isatty() and not args.debug, logfile=LOGFILE.open("a"))
+    app.log("Programm gestartet")
     task = asyncio.create_task(app.run())
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, task.cancel)
+    keyboard = termios.tcgetattr(sys.stdin) if app.screen and sys.stdin.isatty() else None
+    if keyboard:
+        tty.setcbreak(sys.stdin)  # Tasten ohne Enter lesen, Strg+C bleibt aktiv
+        asyncio.get_running_loop().add_reader(sys.stdin, app.on_key)
     if app.screen:
         sys.stdout.write("\033[?1049h\033[?25l")  # eigener Bildschirm, Cursor aus
         app.show()
@@ -401,6 +452,9 @@ async def main():
     except asyncio.CancelledError:
         pass
     finally:
+        if keyboard:
+            asyncio.get_running_loop().remove_reader(sys.stdin)
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, keyboard)
         if app.screen:
             sys.stdout.write("\033[?25h\033[?1049l")
     real = [p for _, p in app.samples if p is not None]
