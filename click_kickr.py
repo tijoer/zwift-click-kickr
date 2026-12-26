@@ -39,7 +39,7 @@ BTN_UP = 0x0002
 BTN_Y = 0x0040
 BTN_A = 0x0010
 MORE, LESS = BTN_PLUS | BTN_Y | BTN_UP, BTN_B | BTN_MINUS
-PUCK_W, PUCK_H, PUCK_GAP = 21, 11, 10
+PUCK_W, PUCK_H, PUCK_GAP = 21, 11, 12  # the gap fits one shared "unused" label
 # (bit, glyph, column, row, label side)
 LEFT_BUTTONS = ((BTN_UP, "▲", 10, 2, "l"), (0x0001, "◀", 6, 4, "l"), (0x0004, "▶", 14, 4, "r"),
                 (0x0008, "▼", 10, 6, "l"), (BTN_MINUS, "−", 10, 8, "l"))
