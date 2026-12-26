@@ -5,9 +5,9 @@
 # ///
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 tijoer
-"""Zielleistung (ERG) eines Wahoo KICKR mit dem Zwift Click v2 verstellen.
+"""Adjust the target power (ERG) of a Wahoo KICKR with a Zwift Click v2.
 
-  Rechts: + oder Y mehr Watt, B weniger Watt     Links: ▲ mehr, - weniger     Strg+C: beenden
+  Right: + or Y more watts, B fewer watts     Left: ▲ more, - fewer     Ctrl+C: quit
 """
 import argparse
 import asyncio
@@ -40,18 +40,18 @@ BTN_Y = 0x0040
 BTN_A = 0x0010
 MORE, LESS = BTN_PLUS | BTN_Y | BTN_UP, BTN_B | BTN_MINUS
 PUCK_W, PUCK_H, PUCK_GAP = 21, 11, 10
-# (Bit, Zeichen, Spalte, Zeile, Seite der Beschriftung)
+# (bit, glyph, column, row, label side)
 LEFT_BUTTONS = ((BTN_UP, "▲", 10, 2, "l"), (0x0001, "◀", 6, 4, "l"), (0x0004, "▶", 14, 4, "r"),
                 (0x0008, "▼", 10, 6, "l"), (BTN_MINUS, "−", 10, 8, "l"))
 RIGHT_BUTTONS = ((BTN_Y, "Y", 10, 2, "r"), (0x0080, "Z", 6, 4, "l"), (BTN_A, "A", 14, 4, "r"),
                  (BTN_B, "B", 10, 6, "r"), (BTN_PLUS, "+", 10, 8, "r"))
-KEEPALIVE = 15  # Sekunden zwischen zwei Lebenszeichen an Kickr und linke Click-Hälfte
-# Die rechte Hälfte schläft allein 67 s nach dem letzten Tastendruck ein, auch wenn man ihr Lebenszeichen sendet.
-LEFT_HINT = ("Linke Click-Hälfte fehlt. Ohne sie schläft die rechte etwa 1 Minute nach dem letzten Tastendruck ein. "
-             "Dann zum Aufwecken eine Taste drücken, auf „verbunden“ warten und erneut drücken. "
-             "[Ausblenden: Enter oder A am Click]")
+KEEPALIVE = 15  # seconds between two keepalives to the KICKR and the left Click half
+# On its own, the right half falls asleep 67 s after the last button press, even if it is sent keepalives.
+LEFT_HINT = ("Left Click half not found. Without it, the right half falls asleep about 1 minute after the last button press. "
+             "To wake it, press a button, wait for \"connected\", then press again. "
+             "[Dismiss: Enter or A on the Click]")
 LOGFILE = Path.home() / ".local/state/click-kickr.log"
-LEFT_RETRY = 60  # Sekunden; seltener suchen, weil die Suche den Funk der anderen stört
+LEFT_RETRY = 60  # seconds; search less often because scanning disturbs the other connections
 
 FTMS_SERVICE = "00001826-0000-1000-8000-00805f9b34fb"
 FTMS_CONTROL = "00002ad9-0000-1000-8000-00805f9b34fb"
@@ -62,7 +62,7 @@ OP_REQUEST_CONTROL, OP_RESET, OP_TARGET_POWER, OP_START = 0x00, 0x01, 0x05, 0x07
 INVERSE = "\033[7m"
 RESET, BOLD, DIM = "\033[0m", "\033[1m", "\033[2m"
 RED, GREEN, YELLOW, CYAN = "\033[31m", "\033[32m", "\033[33m", "\033[36m"
-DIGITS = {  # 3x5 Pixel
+DIGITS = {  # 3x5 pixels
     "0": "### #.# #.# #.# ###", "1": ".#. ##. .#. .#. ###", "2": "### ..# ### #.. ###",
     "3": "### ..# ### ..# ###", "4": "#.# #.# ### ..# ..#", "5": "### #.. ### ..# ###",
     "6": "### #.. ### #.# ###", "7": "### ..# ..# ..# ..#", "8": "### #.# ### #.# ###",
@@ -71,7 +71,7 @@ DIGITS = {  # 3x5 Pixel
 
 
 def big(text, scale):
-    """Text als große Blockziffern, 5*scale Zeilen hoch."""
+    """Render text as large block digits, 5*scale rows high."""
     rows = []
     for y in range(5):
         pixels = ".".join(DIGITS[ch].split()[y] for ch in text)
@@ -81,7 +81,7 @@ def big(text, scale):
 
 @functools.cache
 def puck_outline():
-    """Abgerundete Raute aus Braille-Punkten (2x4 je Zeichen)."""
+    """Rounded diamond made of Braille dots (2x4 per character)."""
     dots = ((0, 0, 1), (0, 1, 2), (0, 2, 4), (1, 0, 8), (1, 1, 16), (1, 2, 32), (0, 3, 64), (1, 3, 128))
     a, b = PUCK_W - 1.2, PUCK_H * 2 - 1.2
 
@@ -95,7 +95,7 @@ def puck_outline():
 
 
 def label(bit, step):
-    return f"{step} W mehr" if bit & MORE else f"{step} W weniger" if bit & LESS else "frei"
+    return f"{step} W more" if bit & MORE else f"{step} W less" if bit & LESS else "unused"
 
 
 def pads_width(step):
@@ -103,7 +103,7 @@ def pads_width(step):
 
 
 def pads(step, left_ok, right_ok, lit):
-    """Beide Click-Hälften mit Tastenbelegung; lit = Bits der gerade gedrückten Tasten."""
+    """Both Click halves with their button functions; lit = bits of the buttons being pressed."""
     side_w = len(label(BTN_B, step)) + 3
     total = pads_width(step)
     grid = [[(" ", "")] * total for _ in range(PUCK_H)]
@@ -133,7 +133,7 @@ def pads(step, left_ok, right_ok, lit):
 
 
 def chart(samples, cols, rows):
-    """Balken = gemessene Leistung, Linie = Ziel. samples: (Ziel, Ist oder None) je Sekunde."""
+    """Bars = measured power, line = target. samples: (target, actual or None) per second."""
     width = cols - 6
     per_col = max(1, math.ceil(len(samples) / width))
     columns = []
@@ -164,14 +164,14 @@ def chart(samples, cols, rows):
 
 
 def pressed_buttons(data):
-    """Bitmaske der gedrückten Tasten, oder None, wenn es keine Tastenmeldung ist."""
+    """Bit mask of the pressed buttons, or None if this is not a button message."""
     if len(data) < 3 or data[0] != MSG_BUTTONS or data[1] != 0x08:
         return None
     value = shift = 0
     for byte in data[2:]:
         value |= (byte & 0x7F) << shift
         if not byte & 0x80:
-            return ~value & 0xFFFFFFFF  # Bit 0 = gedrückt
+            return ~value & 0xFFFFFFFF  # a 0 bit means pressed
         shift += 7
     return None
 
@@ -183,15 +183,15 @@ class App:
         self.screen = screen
         self.target = args.start
         self.changed = asyncio.Event()
-        self.radio = asyncio.Lock()  # nie gleichzeitig scannen und verbinden
-        self.click_tried = asyncio.Event()  # Click zuerst: sein Verbindungsaufbau stört den Kickr
-        self.kickr_tried = asyncio.Event()  # linke Hälfte zuletzt, sie ist nur Zugabe
+        self.radio = asyncio.Lock()  # never scan and connect at the same time
+        self.click_tried = asyncio.Event()  # Click first: connecting it disturbs the KICKR
+        self.kickr_tried = asyncio.Event()  # left half last, it is optional
         self.held = {}
         self.kickr_ok = self.click_ok = self.left_ok = False
         self.power = None
         self.samples = []
         self.left_missing = self.hint_dismissed = False
-        self.lit = {}  # Tasten-Bit -> leuchtet bis
+        self.lit = {}  # button bit -> lit until
         self.messages = []
 
     def log(self, text):
@@ -205,40 +205,41 @@ class App:
             print(line, flush=True)
 
     def render(self, cols, rows):
-        states = (("Kickr", self.kickr_ok), ("Click rechts", self.click_ok), ("Click links", self.left_ok))
-        out = [" " + "   ".join(f"{GREEN}● {n}: verbunden{RESET}" if ok else f"{RED}○ {n}: sucht{RESET}"
+        states = (("KICKR", self.kickr_ok), ("Click right", self.click_ok), ("Click left", self.left_ok))
+        out = [" " + "   ".join(f"{GREEN}● {n}: connected{RESET}" if ok else f"{RED}○ {n}: searching{RESET}"
                                 for n, ok in states)]
         if self.hint_visible():
             out += [f"{YELLOW} {line}{RESET}" for line in textwrap.wrap(LEFT_HINT, max(20, cols - 2))]
         out.append("")
-        free = rows - len(out) + 2  # Zeilen ohne den Hinweis
+        free = rows - len(out) + 2  # rows available without the hint
         step, width = self.args.step, pads_width(self.args.step)
         now, held = time.monotonic(), functools.reduce(int.__or__, self.held.values(), 0)
         lit = held | sum(bit for bit, until in self.lit.items() if until > now and not bit & held)
         pad = pads(step, self.left_ok, self.click_ok, lit) if cols >= width and free >= 21 else []
-        # Click neben die Zahlen, wenn diese dabei groß bleiben oder darunter kein Platz ist
+        # Draw the Click beside the numbers if they stay large or there is no room below
         beside = min((cols - width - 4) // 47, (free - 12) // 10, 4) if pad else 0
         if beside < 2 and free >= 30:
             beside = 0
         scale = max(1, beside or min((cols - 2) // 47, (free - (24 if pad else 10)) // 10, 4))
-        half = 24 * scale
+        digits = 22 * scale  # width of one number; keep the two numbers clearly apart if there is room
+        half = digits + min(6 * scale, cols - 2 - 2 * digits - (width + 2 if beside > 0 else 0))
         actual = "--" if self.power is None else str(max(0, self.power))
-        numbers = [f" {BOLD}{CYAN}{'IST (Watt)':<{half}}{YELLOW}{'ZIEL (Watt)':<{half}}{RESET}"]
+        numbers = [f" {BOLD}{CYAN}{'ACTUAL (watts)':<{half}}{YELLOW}{'TARGET (watts)':<{digits}}{RESET}"]
         for a, b in zip(big(f"{actual:>3}", scale), big(f"{self.target:>3}", scale)):
-            numbers.append(f" {CYAN}{a:<{half}}{YELLOW}{b:<{half}}{RESET}")
+            numbers.append(f" {CYAN}{a:<{half}}{YELLOW}{b:<{digits}}{RESET}")
         if beside > 0:
             height = max(len(numbers), len(pad))
-            numbers += [" " * (2 * half + 1)] * (height - len(numbers))
+            numbers += [" " * (half + digits + 1)] * (height - len(numbers))
             top = (height - len(pad)) // 2
             pad = [""] * top + pad + [""] * (height - len(pad) - top)
             out += [a + "  " + b for a, b in zip(numbers, pad)]
         else:
             out += numbers + pad
         if not pad:
-            out.append(f" +/Y/▲ {step} W mehr   B/− {step} W weniger")
+            out.append(f" +/Y/▲ {step} W more   B/− {step} W less")
         m, sec = divmod(len(self.samples), 60)
-        out.append(f" Zeit {m // 60}:{m % 60:02}:{sec:02}   {CYAN}█ Ist{RESET}  {YELLOW}━ Ziel{RESET}"
-                   f"   {DIM}Strg+C beenden{RESET}")
+        out.append(f" Time {m // 60}:{m % 60:02}:{sec:02}   {CYAN}█ Actual{RESET}  {YELLOW}━ Target{RESET}"
+                   f"   {DIM}Ctrl+C to quit{RESET}")
         messages = self.messages[-3 if rows >= 36 else -1:]
         height = rows - len(out) - 2 - len(messages)
         if height >= 3 and cols >= 30:
@@ -267,7 +268,7 @@ class App:
     async def tick(self):
         while True:
             await asyncio.sleep(1)
-            if self.samples or self.kickr_ok:  # Zeit läuft ab der ersten Kickr-Verbindung
+            if self.samples or self.kickr_ok:  # time starts with the first KICKR connection
                 self.samples.append((self.target, self.power))
             self.show()
 
@@ -286,30 +287,30 @@ class App:
         if step:
             self.target = min(self.args.max, max(self.args.min, self.target + step))
             self.changed.set()
-            self.log(f"Zielleistung {self.target} W")
+            self.log(f"Target power {self.target} W")
         for bit in (1 << i for i in range(16) if new >> i & 1):
             self.lit[bit] = time.monotonic() + 0.6
         if new:
             asyncio.get_running_loop().call_later(0.65, self.show)
         self.show()
 
-    async def click_session(self, client, gone, side="rechts"):
+    async def click_session(self, client, gone, side="right"):
         self.held[side] = 0
         await client.start_notify(CLICK_ASYNC, lambda _c, d: self.on_click(side, d))
         await client.start_notify(CLICK_INDICATE, lambda _c, d: self.on_click(side, d))
         await client.write_gatt_char(CLICK_WRITE, CLICK_HELLO, response=False)
-        setattr(self, "click_ok" if side == "rechts" else "left_ok", True)
-        self.log(f"Click {side} verbunden")
+        setattr(self, "click_ok" if side == "right" else "left_ok", True)
+        self.log(f"Click {side} connected")
         while not gone.is_set():
             try:
-                await asyncio.wait_for(gone.wait(), KEEPALIVE if side == "links" else None)
+                await asyncio.wait_for(gone.wait(), KEEPALIVE if side == "left" else None)
             except TimeoutError:
                 await client.write_gatt_char(CLICK_WRITE, CLICK_HELLO, response=False)
 
     async def left_session(self, client, gone):
-        await self.click_session(client, gone, "links")
+        await self.click_session(client, gone, "left")
 
-    # --- Kickr ---
+    # --- KICKR ---
     def on_power(self, _char, data):
         self.power = struct.unpack_from("<h", data, 2)[0]
 
@@ -328,19 +329,19 @@ class App:
 
         async def take_control():
             if not await command(OP_REQUEST_CONTROL):
-                raise RuntimeError("Kickr gibt die Steuerung nicht frei (steuert ihn ein anderes Gerät?)")
+                raise RuntimeError("KICKR refuses control (is another device controlling it?)")
             await command(OP_START)
 
         await take_control()
         await client.start_notify(POWER_MEASUREMENT, self.on_power)
         self.kickr_ok = True
-        self.log(f"Kickr verbunden, Zielleistung {self.target} W")
+        self.log(f"KICKR connected, target power {self.target} W")
         self.changed.set()
         gone_task = asyncio.create_task(gone.wait())
         try:
             while not gone.is_set():
                 wait = asyncio.create_task(self.changed.wait())
-                # Ohne Änderung wird das Ziel als Lebenszeichen wiederholt; bleibt die Antwort aus, folgt ein Neuaufbau
+                # Without a change, repeat the target as a keepalive; if there is no reply, reconnect
                 await asyncio.wait({wait, gone_task}, timeout=KEEPALIVE, return_when=asyncio.FIRST_COMPLETED)
                 wait.cancel()
                 if gone.is_set():
@@ -350,17 +351,17 @@ class App:
                 if not await command(OP_TARGET_POWER, payload):
                     await take_control()
                     if not await command(OP_TARGET_POWER, payload):
-                        raise RuntimeError("Kickr lehnt die Zielleistung ab")
+                        raise RuntimeError("KICKR rejects the target power")
         finally:
             self.power = None
             gone_task.cancel()
             if client.is_connected:
                 try:
-                    await command(OP_RESET)  # Steuerung wieder freigeben
+                    await command(OP_RESET)  # release control
                 except Exception as e:
-                    self.log(f"Kickr nicht sauber freigegeben: {e!r}")
+                    self.log(f"KICKR not released cleanly: {e!r}")
 
-    # --- gemeinsam ---
+    # --- shared ---
     def mark_tried(self, flag):
         if flag == "click_ok":
             self.click_tried.set()
@@ -379,18 +380,18 @@ class App:
                     device = await BleakScanner.find_device_by_filter(match, timeout=5)
                     client = None
                     if device:
-                        self.log(f"{name} gefunden, verbinde (kann bis zu 30 Sekunden dauern)")
+                        self.log(f"{name} found, connecting (can take up to 30 seconds)")
                         gone = asyncio.Event()
                         client = BleakClient(device, disconnected_callback=lambda _c, g=gone: g.set(), timeout=30)
                         await client.connect()
                         if client.is_connected:
-                            gone.clear()  # Abbrüche während des Verbindens zählen nicht
+                            gone.clear()  # ignore drops that happened while connecting
                 self.mark_tried(flag)
                 if flag == "left_ok" and not client:
                     self.left_missing = True
                 if not client:
                     if not announced:
-                        self.log(f"{name} nicht gefunden, suche weiter (zum Aufwecken Taste drücken bzw. treten)")
+                        self.log(f"{name} not found, still searching (press a button or pedal to wake it)")
                         announced = True
                 else:
                     since = time.monotonic()
@@ -401,14 +402,14 @@ class App:
                         m, sec = divmod(int(time.monotonic() - since), 60)
                         if flag == "left_ok":
                             self.left_missing = True
-                        self.log(f"{name}: Verbindung beendet nach {m}:{sec:02} min")
+                        self.log(f"{name}: connection ended after {m}:{sec:02} min")
                         await client.disconnect()
-                    self.log(f"{name} getrennt, verbinde neu")
+                    self.log(f"{name} disconnected, reconnecting")
                     announced = False
             except TimeoutError:
-                self.log(f"{name} antwortet nicht, neuer Versuch")
+                self.log(f"{name} does not respond, retrying")
             except Exception as e:
-                self.log(f"{name}: {type(e).__name__} {e}, neuer Versuch")
+                self.log(f"{name}: {type(e).__name__} {e}, retrying")
             self.mark_tried(flag)
             await asyncio.sleep(LEFT_RETRY if flag == "left_ok" else 1)
 
@@ -420,34 +421,34 @@ class App:
             return FTMS_SERVICE in adv.service_uuids and (adv.local_name or d.name or "").startswith("KICKR")
 
         async with asyncio.TaskGroup() as tg:
-            tg.create_task(self.keep_connected("Kickr", is_kickr, self.kickr_session, "kickr_ok"))
-            tg.create_task(self.keep_connected("Click rechts", is_click(CLICK_V2_RIGHT), self.click_session, "click_ok"))
-            tg.create_task(self.keep_connected("Click links", is_click(CLICK_V2_LEFT), self.left_session, "left_ok"))
+            tg.create_task(self.keep_connected("KICKR", is_kickr, self.kickr_session, "kickr_ok"))
+            tg.create_task(self.keep_connected("Click right", is_click(CLICK_V2_RIGHT), self.click_session, "click_ok"))
+            tg.create_task(self.keep_connected("Click left", is_click(CLICK_V2_LEFT), self.left_session, "left_ok"))
             tg.create_task(self.tick())
 
 
 async def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--start", type=int, default=120, help="Zielleistung beim Start in W (120)")
-    p.add_argument("--step", type=int, default=5, help="Watt pro Tastendruck (5)")
-    p.add_argument("--min", type=int, default=50, help="Untergrenze in W (50)")
-    p.add_argument("--max", type=int, default=400, help="Obergrenze in W (400)")
-    p.add_argument("--debug", action="store_true", help="Rohdaten des Click anzeigen (ohne große Anzeige)")
+    p.add_argument("--start", type=int, default=120, help="target power at start in W (120)")
+    p.add_argument("--step", type=int, default=5, help="watts per button press (5)")
+    p.add_argument("--min", type=int, default=50, help="lower limit in W (50)")
+    p.add_argument("--max", type=int, default=400, help="upper limit in W (400)")
+    p.add_argument("--debug", action="store_true", help="show raw Click data (without the large display)")
     args = p.parse_args()
     if not 0 <= args.min <= args.start <= args.max <= 2000 or args.step < 1:
-        p.error("Es muss gelten: 0 <= min <= start <= max <= 2000 und step >= 1")
+        p.error("must satisfy 0 <= min <= start <= max <= 2000 and step >= 1")
     LOGFILE.parent.mkdir(parents=True, exist_ok=True)
     app = App(args, screen=sys.stdout.isatty() and not args.debug, logfile=LOGFILE.open("a"))
-    app.log("Programm gestartet")
+    app.log("Program started")
     task = asyncio.create_task(app.run())
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, task.cancel)
     keyboard = termios.tcgetattr(sys.stdin) if app.screen and sys.stdin.isatty() else None
     if keyboard:
-        tty.setcbreak(sys.stdin)  # Tasten ohne Enter lesen, Strg+C bleibt aktiv
+        tty.setcbreak(sys.stdin)  # read keys without Enter, Ctrl+C stays active
         asyncio.get_running_loop().add_reader(sys.stdin, app.on_key)
     if app.screen:
-        sys.stdout.write("\033[?1049h\033[?25l")  # eigener Bildschirm, Cursor aus
+        sys.stdout.write("\033[?1049h\033[?25l")  # alternate screen, cursor off
         app.show()
     try:
         await task
@@ -460,8 +461,8 @@ async def main():
         if app.screen:
             sys.stdout.write("\033[?25h\033[?1049l")
     real = [p for _, p in app.samples if p is not None]
-    print(f"Beendet nach {len(app.samples) // 60} min"
-          + (f", Durchschnitt {sum(real) / len(real):.0f} W" if real else ""))
+    print(f"Finished after {len(app.samples) // 60} min"
+          + (f", average {sum(real) / len(real):.0f} W" if real else ""))
 
 
 if __name__ == "__main__":

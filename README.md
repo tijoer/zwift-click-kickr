@@ -5,9 +5,7 @@ A Garmin watch records the ride in the meantime.
 
 ![Terminal display: connection status at the top, actual and target power in large digits, the button layout of both Click halves and the power chart](docs/display.svg)
 
-*Example with simulated values. The chart shows actual and target power over the whole ride. The on-screen text is
-currently German only: "Ist" is actual power, "Ziel" is target power, "mehr" is more, "weniger" is less and "frei"
-means unassigned.*
+*Example with simulated values. The chart shows actual and target power over the whole ride.*
 
 > [!NOTE]
 > **This project is vibe coded.** The code and documentation were written by an AI (Claude Code) following my
@@ -43,7 +41,7 @@ Press a button on the Click to wake it up, then run:
 ./click_kickr.py
 ```
 
-Wait until **Kickr** and **Click rechts** (right half) turn green. This usually takes 20 to 40 seconds. From then on
+Wait until **KICKR** and **Click right** turn green. This usually takes 20 to 40 seconds. From then on
 the script's target power applies, 120 W by default.
 
 ### 3. Control the power with the Click
@@ -98,9 +96,9 @@ Connections and dropouts are logged in `~/.local/state/click-kickr.log`.
 
 ## Status
 
-- **Tested on real devices:** the KICKR, and the right half with **+** and **B**.
-- **Only tested in simulation:** the left half, the **Y** button, the message about the missing left half and the
-  periodic keepalive for the KICKR.
+- **Used with real devices:** the KICKR including its keepalive, and the right half with **+** and **B**. The KICKR
+  connection dropped once with a Bluetooth error and was back after about 5 seconds.
+- **Only tested in simulation:** the left half.
 - **Known limitation:** BikeControl reports that the left half drops out after about a minute unless it is regularly
   unlocked through Zwift. This script does not work around that.
 - The Click was running firmware 1.0.1. Newer versions may change the protocol.
