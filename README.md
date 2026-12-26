@@ -3,29 +3,9 @@
 Die Zielleistung eines Wahoo KICKR CORE 2 mit dem Zwift Click v2 verstellen, direkt vom Linux-PC aus und ohne Zwift.
 Die Fahrt zeichnet währenddessen eine Garmin-Uhr auf.
 
-```
- ● Kickr: verbunden   ● Click rechts: verbunden   ○ Click links: sucht
+![Anzeige im Terminal: oben der Verbindungsstatus, darunter Ist- und Zielleistung in großen Ziffern, die Tastenbelegung beider Click-Hälften und das Leistungsdiagramm](docs/anzeige.svg)
 
- IST (Watt)              ZIEL (Watt)
-   ██    ██████    ██      ██    ██████  ██████
- ████        ██  ████    ████        ██  ██  ██
-   ██    ██████    ██      ██    ██████  ██  ██
-   ██    ██        ██      ██    ██      ██  ██
- ██████  ██████  ██████  ██████  ██████  ██████
-                     ⢀⣤⠖⠛⠲⣤⡀                        ⢀⣤⠖⠛⠲⣤⡀
-                   ⣠⠖⠋     ⠙⠲⣄                    ⣠⠖⠋     ⠙⠲⣄
-   5 W mehr ─────⢠⠞⠁─── ▲    ⠈⠳⡄                ⢠⠞⠁    Y ───⠈⠳⡄───── 5 W mehr
-                ⡴⠃             ⠘⢦              ⡴⠃             ⠘⢦
-       frei ──⢀⡞⠁── ◀       ▶ ──⠈⢳⡀── frei ──⢀⡞⠁── Z       A ──⠈⢳⡀── frei
-              ⢸                   ⡇          ⢸                   ⡇
-       frei ──⠈⢧⡀────── ▼       ⢀⡼⠁          ⠈⢧⡀       B ──────⢀⡼⠁── 5 W weniger
-                ⠳⡄             ⢠⠞              ⠳⡄             ⢠⠞
-5 W weniger ─────⠘⢦⡀─── −    ⢀⡴⠃                ⠘⢦⡀    + ───⢀⡴⠃───── 5 W mehr
-                   ⠙⠦⣄     ⣠⠴⠋                    ⠙⠦⣄     ⣠⠴⠋
-                     ⠈⠛⠦⣤⠴⠛⠁                        ⠈⠛⠦⣤⠴⠛⠁
-```
-
-Darunter zeigt ein Diagramm Ist- und Zielleistung über die gesamte Fahrt.
+*Beispielansicht mit simulierten Werten. Das Diagramm zeigt Ist- und Zielleistung über die gesamte Fahrt.*
 
 ## Voraussetzungen
 
