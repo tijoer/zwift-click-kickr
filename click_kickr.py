@@ -3,6 +3,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["bleak>=1.0"]
 # ///
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 tijoer
 """Zielleistung (ERG) eines Wahoo KICKR mit dem Zwift Click v2 verstellen.
 
   Rechts: + oder Y mehr Watt, B weniger Watt     Links: ▲ mehr, - weniger     Strg+C: beenden

@@ -131,5 +131,13 @@ Herstellernummer `0x094A` und dem Typ `0x0A` (rechts) oder `0x0B` (links) zu erk
 **PC → Kickr:** der offene Bluetooth-Standard FTMS. Das Skript fordert die Steuerung an (`00`), startet (`07`) und
 sendet die Zielleistung (`05` und die Wattzahl als 16-Bit-Zahl). Beim Beenden setzt es die Steuerung zurück (`01`).
 
-Die Details zum Click-Protokoll stammen aus dem Quellcode von
-[BikeControl](https://github.com/jonasbark/swiftcontrol). Dieses Projekt gehört nicht zu Zwift, Wahoo oder Garmin.
+## Lizenz und Quellen
+
+Dieses Projekt steht unter der [MIT-Lizenz](LICENSE). Die Nutzung erfolgt auf eigene Gefahr.
+
+Es verwendet [bleak](https://github.com/hbldh/bleak) und darüber
+[dbus-fast](https://github.com/Bluetooth-Devices/dbus-fast), beide MIT. Das Wissen über das Click-Protokoll stammt vor
+allem aus [BikeControl](https://github.com/OpenBikeControl/bikecontrol). Lizenztexte und alle Quellen stehen in
+[THIRD_PARTY.md](THIRD_PARTY.md).
+
+Dieses Projekt gehört nicht zu Zwift, Wahoo oder Garmin.
