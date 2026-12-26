@@ -98,7 +98,7 @@ Connections and dropouts are logged in `~/.local/state/click-kickr.log`.
 
 - **Used with real devices:** the KICKR including its keepalive, and the right half with **+** and **B**. The KICKR
   connection dropped once with a Bluetooth error and was back after about 5 seconds.
-- **Only tested in simulation:** the left half.
+- **Only tested in simulation:** the left half, and **Y** as a button for more power.
 - **Known limitation:** BikeControl reports that the left half drops out after about a minute unless it is regularly
   unlocked through Zwift. This script does not work around that.
 - The Click was running firmware 1.0.1. Newer versions may change the protocol.
